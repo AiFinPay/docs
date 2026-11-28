@@ -46,9 +46,9 @@ Canonical production profiles:
 
 ## Legacy deployments
 
-Existing v1.1/v1.2 or other deployments with a creator leg or other fee-bearing splits may be retained in deployment evidence for auditability. They are **legacy historical state**, not the target economics.
+Existing v1.1/v1.2/v1.3 or other deployments with a creator leg or other fee-bearing splits may be retained in deployment evidence for auditability. They are **legacy historical state**, not the target economics.
 
-They must not be selected for new AIFP-2 traffic.
+They must not be selected for new AIFP-2 traffic. Splitter v1.2 and v1.3 are deprecated and not recommended for use; use v1.4.
 
 ## Engineering requirements
 

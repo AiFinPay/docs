@@ -41,7 +41,9 @@ protocol. Network gas is separate in both routes.
   settlement-enabled, but the backend does not serve Solana payments; the
   historical Solana Seat program is closed on mainnet and must not be paid.
 - Historical Polygon v1.1/v1.2 splitters are not canonical AIFP-1 or AIFP-2
-  payment routes (v1.2 remains only for the legacy B2B bridge).
+  payment routes (v1.2 remains only for the legacy B2B bridge). Splitter v1.2 and v1.3 are deprecated and not recommended for use;
+  every served network settles on v1.4 (source of truth:
+  `@aifinpay/deployments`).
 - NEAR, Aptos and Casper are not payment executors in the current clients.
 - AIFP-3 Agent Passport identity records are separate from AIFP-1/AIFP-2
   settlement and do not make a chain payment-live.

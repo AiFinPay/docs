@@ -144,7 +144,7 @@ gateway config endpoints (`/api/me/merchants/:id/gateway`, `…/rotate-origin-se
 
 ## Not live yet
 
-- **Settlement is Polygon-only.** Solana and other chains are not on the merchant path.
+- **Settlement is EVM splitter v1.4 on the chains the backend serves** (listed in `/api/health`). Solana is not on the merchant path.
 - **No merchant SDK** is planned — verification stays a few lines on a standard JWT library.
-- Production settlement remains disabled until the exact v1.3 deployment,
-  runtime hash/profile and paid E2E evidence are verified.
+- Splitter v1.2 and v1.3 are deprecated and not recommended for use. The source of truth for deployments is
+  `@aifinpay/deployments`.
