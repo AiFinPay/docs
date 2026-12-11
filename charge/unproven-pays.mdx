@@ -179,7 +179,16 @@ You need Node 22 or later and a Cloudflare API token for your zone, set as
 | `--payment edge` | Nothing runs on your site. The Worker also prices, checks receipts and counts. Name the paid addresses with `--paid-prefix /articles/`. |
 | `--selector` | The part of the page that is paid, as a CSS selector: `.entry-content` on most WordPress themes, `.node__content` on Drupal. Without it an unproven browser gets a short page with the price. |
 | `--mode` | `shadow` changes no page; `enforce` charges. |
+| `--human-score` | A number from 30 to 99. A visitor reads free without the browser check when Cloudflare's bot score is at least this high and its browser name has no automation marker. Off by default. Needs Enterprise Bot Management: the installer checks your zone first and changes nothing without it. |
 | `--no-traffic` | The Worker sends no [traffic summaries](/charge/what-your-gate-reports). |
+
+**A client that says it is automation pays**, even with a pass or a high score:
+one that sends a `Signature-Agent` header, signs its requests with Web Bot
+Auth, Visa Trusted Agent Protocol or Mastercard Agent Pay, sends a signature
+too long or too broken to read, or is a signed agent for Cloudflare. The
+Worker does not check the signature for this: saying it is enough. A bot
+Cloudflare verified as a search engine, link preview or monitor still reads
+free. This needs `@aifinpay/gate-cloudflare` 0.3.0 or later.
 
 With `--payment origin`, `shadow` serves exactly what your site answers and,
 after the page has gone out, works out what `enforce` would have decided and
@@ -187,7 +196,8 @@ counts it in its [traffic summary](/charge/what-your-gate-reports). For that
 the Worker needs your site's secret: set `AIFP_MERCHANT_SECRET` in the
 environment when you run the installer. Without it, shadow changes nothing and
 reports nothing. Nobody has passed the browser check in shadow, so every
-browser without a pass counts as asked to pay.
+browser without a pass counts as asked to pay, unless `--human-score` is set
+and its score is high enough.
 
 The Worker covers one host. If your API answers on another host, install the
 Worker on that host too.
@@ -199,8 +209,11 @@ the installer created. The
 every option.
 
 The token must be able to edit Workers Scripts, Workers Routes, Transform Rules
-and Turnstile. We installed with an account-wide key; a token limited to these
-four has not been tested yet.
+and Turnstile, and with `--human-score` also read Bot Management. We installed
+with an account-wide key; a token limited to these has not been tested yet.
+
+Keep Workers Cache off for this Worker. A cached paid page is served without
+the Worker running, so it would go to anyone. The installer never turns it on.
 
 ### Your own code: Node and Python
 
@@ -261,6 +274,9 @@ stop every bot.
 
 - **Automation in a real browser.** A script that drives a real, visible
   browser may pass the check and read free. We have not measured this.
+- **A high bot score.** With `--human-score`, Cloudflare's score is the proof.
+  A script that Cloudflare scores high enough reads free without the check,
+  `curl` included.
 - **A copied pass.** A reader's pass copied into a script that sends the same
   browser name reads free until the pass expires.
 - **Pages cached elsewhere.** A CDN that keeps copies of your pages and does
