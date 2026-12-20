@@ -148,6 +148,9 @@ agent that sends an AiFinPay receipt or agent ID always pays.
 To charge scrapers that pretend to be browsers as well, see
 [Charge everyone who has not proven they may read](/charge/unproven-pays).
 
+To be paid by agents that have no AiFinPay client, see
+[Take payments from any x402 client](/charge/standard-x402#wordpress).
+
 The plugin works with WP Rocket, W3 Total Cache, WP Super Cache, LiteSpeed
 Cache and Cloudflare APO, and clears their cache when you change the mode or the
 paths.
@@ -208,6 +211,19 @@ talks to `https://api.aifinpay.io`:
   request to a protected path, the operator, agent class, path pattern and time,
   to `POST /v1/merchants/{id}/gate-events`. Never the User-Agent, IP address,
   full URL or page content. Readers are not reported.
+- **Receipt use** (plugin 0.6.0 or later): in Enforce, every five minutes, the
+  id of each receipt spent on your site and the units it has left, to
+  `POST /v1/merchants/{id}/receipt-use`. Never the receipt itself.
+- **Traffic summaries** (plugin 0.7.0 or later): every five minutes, counts of
+  the requests the plugin answered, from readers and AI agents: how they were
+  answered, the agent company, the first part of the path and, from headers you
+  name, country and network number, to `POST /v1/merchants/{id}/gate-traffic`.
+  Never an IP address, full URL, User-Agent or page content. To stop it, untick
+  **Send traffic summaries to AiFinPay**.
+
+With **Standard x402 buyers** on, the plugin also sends each such payment to the
+facilitator you entered: the signed payment, which names the paying wallet and
+can name the page address, and the price. Nothing is sent to it otherwise.
 
 The pages the plugin serves to agents (the `402` answer and `/llms.txt`) name
 further AiFinPay addresses for the agent to use. Your server does not contact
