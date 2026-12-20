@@ -208,6 +208,15 @@ talks to `https://api.aifinpay.io`:
   request to a protected path, the operator, agent class, path pattern and time,
   to `POST /v1/merchants/{id}/gate-events`. Never the User-Agent, IP address,
   full URL or page content. Readers are not reported.
+- **Receipt use** (plugin 0.6.0 or later): in Enforce, every five minutes, the
+  id of each receipt spent on your site and the units it has left, to
+  `POST /v1/merchants/{id}/receipt-use`. Never the receipt itself.
+- **Traffic summaries** (plugin 0.7.0 or later): every five minutes, counts of
+  the requests the plugin answered, from readers and AI agents: how they were
+  answered, the agent company, the first part of the path and, from headers you
+  name, country and network number, to `POST /v1/merchants/{id}/gate-traffic`.
+  Never an IP address, full URL, User-Agent or page content. To stop it, untick
+  **Send traffic summaries to AiFinPay**.
 
 The pages the plugin serves to agents (the `402` answer and `/llms.txt`) name
 further AiFinPay addresses for the agent to use. Your server does not contact
