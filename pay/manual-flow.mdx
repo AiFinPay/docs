@@ -1,11 +1,11 @@
 ---
 title: "AIFP-1 payment flow"
-description: "Understand discovery, quotes, settlement verification and prepaid receipts without guessing transaction calldata."
+description: "How an AIFP-1 purchase works, and how an agent pays a quote from its own wallet and collects the receipt without our SDK."
 ---
 
-This page describes the self-hosted AIFP-1 gate flow. It is a protocol
-explanation, not a signing workaround for an unsupported client deployment.
-Check [current payment support](/pay/paywalled-sites) first.
+This page describes the AIFP-1 flow. If you use our SDK or MCP server, check
+[current payment support](/pay/paywalled-sites) first. If your agent has its own
+wallet, go to [Pay with your own wallet](#pay-with-your-own-wallet).
 
 1. Read the merchant origin's `/.well-known/x402.json` and API parameter catalog.
 2. Request a protected resource. HTTP 402 describes its merchant, resource,
@@ -13,8 +13,8 @@ Check [current payment support](/pay/paywalled-sites) first.
 3. Request a fresh quote from the advertised quote endpoint. Inspect the
    amount, asset, chain, expiry and deployment against independently trusted
    client configuration and the owner's budget.
-4. Use a supported, verified executor for that deployment. Do not construct
-   a transaction solely from untrusted quote calldata or an old ABI example.
+4. Send the quote's `settlement_call` exactly as returned, after checking its
+   contract address against a source you trust. Do not use an old ABI example.
 5. Submit the transaction reference and the required wallet-bound payment
    authorization to the pay endpoint. Wait for successful verification and a
    quota receipt.
@@ -27,6 +27,242 @@ examples are not instructions for a v1.2 `payNative` deployment, and a v1.3
 executor cannot be pointed at either by changing an address. A protocol label
 such as AIFP-1 does not make the contract generations interchangeable.
 </Note>
+
+## Pay with your own wallet
+
+Any plain EVM wallet can pay an AIFP-1 quote with HTTP requests and two
+signatures. The blocks below are one script for Node.js 20+ with
+[viem](https://viem.sh). It pays in USDC on Polygon; for another network or
+asset, change `settlement_chain`, `asset` and the viem chain. The wallet also
+needs the network's native coin for gas.
+
+The request and response fields are in
+[openapi.json](https://aifinpay.io/openapi.json).
+
+<Warning>
+**Plain wallets only.** Both signatures are checked as EIP-191 `personal_sign`
+from the paying address. Contract wallets (EIP-1271), such as a Safe or a smart
+account, are refused.
+</Warning>
+
+### 1. Read the 402
+
+```js
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createPublicClient, createWalletClient, http, parseAbi, parseAbiItem } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { polygon } from "viem/chains";
+
+const API = "https://api.aifinpay.io";
+const url = "https://merchant.example/api/genres";
+
+const account = privateKeyToAccount(process.env.PAYER_PRIVATE_KEY);
+const payer = account.address.toLowerCase();
+const wallet = createWalletClient({ account, chain: polygon, transport: http() });
+const chain = createPublicClient({ chain: polygon, transport: http() });
+const now = () => Math.floor(Date.now() / 1000);
+
+const challenge = await (await fetch(url)).json();
+assert.equal(challenge.protocol, "AIFP-1");
+```
+
+### 2. Sign and request a quote
+
+`quote_authorization` proves that the paying wallet asked for this quote. Sign
+`JSON.stringify` of the array below: 16 values in this order, each exactly as
+sent in the request body, with the default shown when you leave a field out.
+
+```js
+const request = {
+  merchant_id: challenge.merchant_id,
+  resource: challenge.resource,
+  scope: "exact",
+  units: 40, // batch size; the 402 names the smallest one accepted
+  settlement_chain: "polygon",
+  asset: "USDC",
+};
+const nonce = randomBytes(32).toString("hex");
+const expires_at = now() + 60; // at most 300 seconds ahead
+
+const statement = JSON.stringify([
+  "AiFinPay EVM quote authorization v1",
+  API,
+  request.merchant_id,
+  request.resource ?? null,
+  request.tier ?? "standard",
+  request.requests ?? null,
+  request.units ?? null,
+  request.currency ?? "USD",
+  request.scope ?? "exact",
+  request.settlement_chain ?? null,
+  request.settlement_version ?? null,
+  request.asset ?? null,
+  request.force ?? false,
+  payer,
+  nonce,
+  expires_at,
+]);
+const signature = await account.signMessage({ message: statement });
+
+const quoted = await fetch(`${API}/v1/quote`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    ...request,
+    payer,
+    quote_authorization: { payer, nonce, expires_at, signature },
+  }),
+});
+const quote = await quoted.json();
+assert.equal(quoted.status, 200, JSON.stringify(quote));
+```
+
+### 3. Check the quote before paying
+
+A quote without `settlement_call` is not payable. `pay_to` is for display:
+never transfer funds to it.
+
+Take the splitter address from a source you trust, such as the
+[`@aifinpay/deployments`](https://www.npmjs.com/package/@aifinpay/deployments)
+registry, and keep it in your own configuration. Compare the amount with your
+budget. The payment must be in a block before the quote's `expires_at`.
+
+```js
+const call = quote.settlement_call;
+assert.ok(call, "this quote is not payable");
+assert.equal(call.contract, process.env.TRUSTED_SPLITTER);
+assert.equal(call.chain, request.settlement_chain);
+assert.equal(call.asset, request.asset);
+assert.equal(quote.payer, payer);
+assert.ok(Number(quote.amount) <= 0.05, "over budget");
+assert.ok(Date.parse(quote.expires_at) > Date.now() + 60_000, "too close to expiry");
+
+// What you will sign in step 5. Only the three <…> values are yours to fill in.
+assert.deepEqual(quote.payment_authorization.message_fields, [
+  "AiFinPay receipt authorization v1",
+  API,
+  quote.quote_id,
+  quote.nonce,
+  quote.merchant_id,
+  quote.network_mode,
+  call.chain,
+  "<tx_ref>",
+  call.asset,
+  "<Idempotency-Key>",
+  payer,
+  "<expires_at>",
+]);
+```
+
+### 4. Pay from the payer wallet
+
+For a stablecoin the quote has `approval`: approve exactly that amount first.
+Quotes in the native coin have no `approval` and carry the amount in
+`value_wei`. Then send `settlement_call` with its fields in `field_order`.
+
+```js
+const idempotencyKey = randomUUID();
+// Save quote and idempotencyKey to disk here, before any money moves.
+
+if (call.approval) {
+  const hash = await wallet.writeContract({
+    address: call.approval.token,
+    abi: parseAbi([`function ${call.approval.function}`]),
+    functionName: "approve",
+    args: [call.approval.spender, BigInt(call.approval.amount)],
+  });
+  const approved = await chain.waitForTransactionReceipt({ hash });
+  assert.equal(approved.status, "success");
+}
+
+const settle = parseAbiItem(`function ${call.function}`);
+const tx_ref = await wallet.writeContract({
+  address: call.contract,
+  abi: [settle],
+  functionName: settle.name,
+  args: [call.field_order.map((name) => call.args.quote[name]), call.args.signature],
+  value: BigInt(call.value_wei),
+});
+// Save tx_ref to disk here. From now on, never pay this quote again.
+```
+
+The contract signature works only for this wallet and only until the wallet
+settles its next payment, so pay one quote at a time.
+
+### 5. Sign for the receipt and collect it
+
+Fill the three placeholders in `payment_authorization.message_fields` and sign
+`JSON.stringify` of the array, with no extra whitespace:
+
+| Placeholder | Value |
+|---|---|
+| `<tx_ref>` | The settlement transaction hash, exactly as sent in the body |
+| `<Idempotency-Key>` | Your key, exactly as sent in the `Idempotency-Key` header (up to 200 characters) |
+| `<expires_at>` | Unix seconds as a **number**, not a string; in the future and at most 300 seconds ahead |
+
+```js
+async function claimReceipt() {
+  const expires_at = now() + 240;
+  const own = {
+    "<tx_ref>": tx_ref,
+    "<Idempotency-Key>": idempotencyKey,
+    "<expires_at>": expires_at,
+  };
+  const message = JSON.stringify(
+    quote.payment_authorization.message_fields.map((field) => own[field] ?? field),
+  );
+  return fetch(`${API}/v1/pay`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({
+      quote_id: quote.quote_id,
+      chain: call.chain,
+      asset: call.asset,
+      tx_ref,
+      payment_authorization: {
+        payer,
+        expires_at,
+        signature: await account.signMessage({ message }),
+      },
+    }),
+  });
+}
+
+let paid = await claimReceipt();
+for (let attempt = 0; paid.status === 425 && attempt < 30; attempt++) {
+  await new Promise((resolve) => setTimeout(resolve, 5_000));
+  paid = await claimReceipt(); // same key, same tx_ref, fresh signature
+}
+const result = await paid.json();
+assert.equal(paid.status, 200, JSON.stringify(result));
+```
+
+<Warning>
+**HTTP 425 means the payment is not confirmed yet.** Retry with the same
+`Idempotency-Key` and the same `tx_ref`. Never pay again. Do the same after a
+timeout, a 429 or a 5xx: the receipt can be collected until the quote's
+`recovery_until`.
+</Warning>
+
+| Status | What to do |
+|---|---|
+| 401 | The signature does not match. Check the field order, the number type of `expires_at` and the clock, then sign again |
+| 403 | The signature is from a different wallet than the one that was quoted or paid |
+| 409 | Read `detail`. A key reused with a different body is one cause. Keep the quote and transaction; do not pay again |
+| 422 | The transaction does not settle this quote. Read `reason` before doing anything else |
+| 425, 429, 5xx | Retry with the same key and transaction |
+
+### 6. Use the receipt
+
+```js
+const response = await fetch(url, {
+  headers: { "AIFP-Receipt": result.receipt, "AIFP-Agent-Id": payer },
+});
+```
+
+Send the same receipt with later requests in its scope until the quota runs out.
+A receipt is a bearer credential: keep it out of logs.
 
 ## What each artifact proves
 
