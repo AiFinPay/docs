@@ -1,13 +1,13 @@
 ---
 title: "Self-serve dashboard"
-description: "Sign up, create a service, and start charging AI agents for your API in a few minutes — no bridge to run, no marketplace registry entry to file."
+description: "Sign up, create a site, and start charging AI agents for your API in a few minutes."
 ---
 
 AiFinPay is payment infrastructure for AI agents — the "Stripe for AI
 agents" rail. The fastest way to start charging agents for your API is the
 self-serve dashboard: sign up, create a service, get a `merchant_id` and
 API secret, and verify signed payment receipts statelessly on your own
-server. No bridge to deploy, no `services.json` entry to file.
+server.
 
 <CardGroup cols={2}>
   <Card title="Non-custodial" icon="lock">
@@ -21,9 +21,9 @@ server. No bridge to deploy, no `services.json` entry to file.
 </CardGroup>
 
 <Info>
-  Looking for the bridge / marketplace-registry path instead? That's for
-  providers who want their API auto-discoverable in the AiFinPay registry
-  — see [Become a provider](/charge/onboarding).
+  Do not want to add a package to your code? Use the
+  [hosted gateway](/charge/gateway): agents pay at an AiFinPay address and you
+  add one rule at Cloudflare or your server.
 </Info>
 
 <Steps>
@@ -197,15 +197,6 @@ server. No bridge to deploy, no `services.json` entry to file.
 ## What you get
 
 <CardGroup cols={2}>
-  <Card title="No bridge to run" icon="server">
-    Skip standing up and hosting a separate x402 bridge process — the
-    quote + receipt flow talks directly to your existing API.
-  </Card>
-  <Card title="No registry entry to file" icon="list-check">
-    You don't need a `services.json` PR or a redeploy to start
-    charging — create a service in the dashboard, verify your domain, and
-    you're live.
-  </Card>
   <Card title="No token, no credits" icon="circle-check">
     There is nothing for you or the agent to buy, hold or trade. The protocol
     credit that used to be earned on paid calls was retired on 2026-08-06 — it
@@ -220,9 +211,8 @@ server. No bridge to deploy, no `services.json` entry to file.
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Become a provider (bridge path)" icon="store" href="/charge/onboarding">
-    Want your API auto-discoverable in the AiFinPay registry too? See the
-    config-only bridge path.
+  <Card title="Charge without a package" icon="server" href="/charge/gateway">
+    The hosted gateway: one DNS record and one rule, no code.
   </Card>
   <Card title="Networks reference" icon="link" href="/reference/networks">
     Live contract addresses and network details for the settlement side of
