@@ -168,6 +168,59 @@ let in requests with the secret, and refuse the rest.
 IP Access rule that allows the gateway's addresses. The dashboard lists them
 when the check finds this.
 
+### Send agents straight to the paid address (optional)
+
+**Block** only refuses: the agent gets a `403` and has to find the paid address
+by itself. A second Cloudflare rule can take it there. It works on the Free plan.
+
+The dashboard writes this rule under the first one, with your secret and your
+paid address in it.
+
+<Steps>
+  <Step title="Open redirect rules">
+    In the Cloudflare dashboard open your domain, then **Rules → Overview**.
+    Press **Create rule** and choose **Redirect Rule**.
+  </Step>
+  <Step title="Say who is redirected">
+    Choose **Custom filter expression**, then **Edit expression**, and paste the
+    first text from the dashboard. It looks like this, with more crawler names:
+
+    ```text
+    (http.host in {"acme.dev" "www.acme.dev"})
+    and (lower(http.user_agent) contains "gptbot"
+     or lower(http.user_agent) contains "claudebot"
+     or lower(http.user_agent) contains "aifinpay-lockprobe")
+    and not http.request.uri.path in {"/llms.txt" "/robots.txt"}
+    and not any(http.request.headers["aifp-proxy-auth"][*] eq "<your-origin-secret>")
+    ```
+  </Step>
+  <Step title="Say where to">
+    Set the type to **Dynamic** and paste the second text:
+
+    ```text
+    concat("https://gateway.aifinpay.io/acme-news", http.request.uri.path)
+    ```
+
+    Set the status code to **307** and turn on **Preserve query string**. Then
+    press **Deploy**.
+  </Step>
+  <Step title="Check">
+    Wait a minute, because the rule reaches Cloudflare's servers one by one. Then
+    press **Check now** in the dashboard.
+  </Step>
+</Steps>
+
+Keep the **Block** rule. Cloudflare does not offer its own list of AI crawlers in
+redirect rules, so the redirect knows them by name only, and Block stops the
+rest.
+
+Create both rules from the same secret. If the redirect holds an old one, it
+sends paid requests back too. The agent then gets a `502`, is not charged, and
+**Check now** says that the rule also stops the paid address.
+
+If your site is saved with a path, such as `https://acme.dev/blog`, the dashboard
+does not offer this rule.
+
 ### nginx and other platforms
 
 Choose your platform in the same step. The dashboard writes the finished rule
@@ -195,7 +248,7 @@ Your own address, as an AI crawler. It should be refused:
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -A "GPTBot/1.4" https://acme.dev/
-# 403 from Cloudflare, 402 from the nginx rule
+# 403 from Cloudflare, 307 with the redirect rule, 402 from the nginx rule
 ```
 
 The paid address. It should ask for payment:
@@ -228,7 +281,9 @@ secret.
 
 A refused agent has to learn the paid address somewhere. The nginx, Fastly,
 CloudFront and Netlify rules name it in the refusal. **Cloudflare's Block, Vercel
-and Akamai do not**: the agent gets a plain `403`.
+and Akamai do not**: the agent gets a plain `403`. On Cloudflare the
+[redirect rule](#send-agents-straight-to-the-paid-address-optional) solves this
+for the crawlers it knows by name.
 
 - Publish the text from **Profile & keys → Agent instructions** on your site as
   `/llms.txt`, and leave that file open to crawlers. If your Cloudflare rule does
