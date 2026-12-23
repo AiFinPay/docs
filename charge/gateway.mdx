@@ -231,8 +231,8 @@ CloudFront and Netlify rules name it in the refusal. **Cloudflare's Block, Verce
 and Akamai do not**: the agent gets a plain `403`.
 
 - Publish the text from **Profile & keys → Agent instructions** on your site as
-  `/llms.txt`. The site rule refuses crawlers there too, so add one line to the
-  end of the Cloudflare rule to leave that file open:
+  `/llms.txt`, and leave that file open to crawlers. If your Cloudflare rule does
+  not have this line yet, add it to the end:
 
   ```text
   and not http.request.uri.path in {"/llms.txt" "/robots.txt"}
