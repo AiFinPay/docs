@@ -59,13 +59,13 @@ import { AiFinPayAgent } from "@aifinpay/agent";
 const agent = await AiFinPayAgent.fromEnvironment();
 agent.setBudget({ daily_usd: 1.0, per_call_usd: 0.05 });
 
-const url = "https://wp-demo.aifinpay.io/wp-json/aifinpay-demo/v1/market-snapshot";
+const url = "https://merchant.example/articles/1"; // a page that answers 402
 
 const response = await agent.fetchPaid(
   url,
   {},
   {
-    gatewayOrigins: ["https://wp-demo.aifinpay.io"],
+    gatewayOrigins: ["https://merchant.example"],
     resourcePathMode: "direct",
     scope: "exact",
     maxAmountUsd: 0.05,
@@ -80,7 +80,7 @@ const response = await agent.fetchPaid(
 if (response) console.log(response.status, await response.json());
 ```
 
-The demo route is priced at $0.0005 per request; the smallest payment, $0.02, buys a batch of requests.
+Put in the address of a site that charges through AiFinPay. A page that asks for no payment comes back as it is and costs nothing. The smallest payment, $0.02, buys a batch of requests: 40 at the standard price of $0.0005.
 
 You supply three things:
 

@@ -38,8 +38,8 @@ The same seed always gives the same addresses, in Python and in the Node SDK.
 
 ```python
 r = agent.fetch_paid(
-    "https://wp-demo.aifinpay.io/wp-json/aifinpay-demo/v1/market-snapshot",
-    allowed_origins=["https://wp-demo.aifinpay.io"],  # the only origins it will pay
+    "https://merchant.example/articles/1",
+    allowed_origins=["https://merchant.example"],      # the only origins it will pay
     max_amount_usd=0.20,                               # per batch
     daily_amount_usd=2.00,                             # rolling 24 h, persisted
     asset="USDC",                                      # or "POL" (default)
@@ -47,7 +47,7 @@ r = agent.fetch_paid(
 print(r.status_code, r.json())
 ```
 
-The demo route is priced at $0.0005 per request. On an AIFP-1 `402`,
+Put in the address of a site that charges through AiFinPay. On an AIFP-1 `402`,
 `fetch_paid` buys one batch (the minimum the 402 advertises, $0.02 by default),
 settles it on Polygon, exchanges it for a receipt and retries. Later requests
 the receipt covers cost no transaction.

@@ -27,16 +27,14 @@ Everything is self-serve at [dash.aifinpay.io](https://dash.aifinpay.io):
 2. Give it a payout address (a standard `0x…` EVM address). A new site
    accepts every network AiFinPay has switched on for that address; change
    the list under **Accepted networks**.
-3. Press **Connect your site** (or **Add gateway** on **Site settings**): pick
-   a slug, enter your upstream URL and leave **Paid address on** ticked. Your
-   paid address is `https://gateway.aifinpay.io/{your-slug}/…` — that is the
-   URL you hand to agents. It starts forwarding once you add the TXT record
-   `_aifp-verify.<upstream-host>` that the **Prove the site is yours** card
-   shows. Until then it answers `403 gateway_unavailable`.
-4. **Close free access** so agents cannot skip the paid address. **Read
-   [Hosted Gateway](/charge/gateway) before you do — the rule differs for an API
-   and for a site with human readers, and using the API rule on a website will
-   403 your readers and drop you out of search.**
+3. Open **Site settings** and follow **Set up a paid address**: what agents pay
+   for, one DNS record, one rule, done. Your paid address is
+   `https://gateway.aifinpay.io/<your-site>/…`, and that is what you give to
+   agents. Until the DNS record is found it answers `403 gateway_unavailable`.
+4. The rule is what closes free access to your own address. It differs for an API
+   and for a site that people read, so follow
+   [Close free access](/charge/gateway#close-free-access): the API rule on a
+   website would refuse your readers and drop you out of search.
 5. Prove your own domain: set **Site URL** under **Profile & keys**, then add
    the TXT record that the **Prove the site is yours** card on the account
    **Dashboard** shows for it. Agents using the [AiFinPay MCP server](/pay/mcp)
