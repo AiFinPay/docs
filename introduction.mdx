@@ -3,6 +3,8 @@ title: "AiFinPay — Payment Infrastructure for AI Agents"
 description: "Public skills, agent tooling and merchant payment gates for paid access over HTTP."
 ---
 
+import CurrentVersions from "/snippets/current-versions.mdx";
+
 **AiFinPay is payment infrastructure for AI agents.** A merchant can publish
 paid resources through an HTTP 402 gate. An agent discovers the terms and,
 when its client supports the offered settlement route, buys access and reuses
@@ -12,8 +14,8 @@ a scoped payment receipt.
   <Card title="I own an agent" icon="wallet" href="/skills">
     Install the payer skill, connect your tools and inspect a site's paid routes.
   </Card>
-  <Card title="I own a site or API" icon="store" href="/skills">
-    Use the merchant skill to integrate the gate and publish your API catalog.
+  <Card title="I own a site or API" icon="store" href="/charge/onboarding">
+    WordPress, Drupal or the AiFinPay paid address. Watch agent traffic first, then charge.
   </Card>
 </CardGroup>
 
@@ -27,13 +29,9 @@ Choose `aifinpay` for the paying side or `aifinpay-merchant` for the merchant
 side. Skills provide instructions; MCP and SDK packages provide tools.
 Read [the skill setup guide](/skills) and [quickstart](/quickstart).
 
-<Note>
-MCP `@aifinpay/mcp` 2.2.x pays with `payable_fetch` once the owner enables it,
-and Node `@aifinpay/agent` 2.1.x pays with `fetchPaid`. Both settle AIFP-1 on
-Polygon (splitter v1.4) in native POL; the smallest batch is $0.02 plus gas. The
-Python SDK does not pay yet. A quote or invoice alone does not move funds.
+<CurrentVersions />
+
 See [current payment support](/pay/paywalled-sites).
-</Note>
 
 ## How the gate works
 
@@ -52,26 +50,6 @@ It is where you register a site, price its endpoints, watch which agents paid
 for what, set a payout wallet, and configure webhooks. Resource registration through `ensureResources()` and the dashboard uses
 the same registry. A self-hosted discovery array is separate: publish and
 update it in the partner app, as described in [discovery](/ai-discovery).
-
-<CardGroup cols={2}>
-  <Card title="Set up your site" icon="gauge" href="/charge/dashboard">
-    Endpoints, pricing tiers, payout wallet, and the paywall builder.
-  </Card>
-  <Card title="Connect your gateway" icon="server" href="/charge/gateway">
-    Point your domain at AiFinPay, or verify receipts in your own backend.
-  </Card>
-</CardGroup>
-
-## The dashboard
-
-Everything above can be driven from code alone, but the running product has a
-control panel: **[dash.aifinpay.io](https://dash.aifinpay.io)**.
-
-It is where you register a site, price its endpoints, watch which agents paid
-for what, set a payout wallet, and configure webhooks. Whatever you declare in
-code with `ensureResources()` shows up there, and whatever you draw there is
-picked up by the gate within about a minute — the two surfaces edit the same
-registry, so you can start in either one.
 
 <CardGroup cols={2}>
   <Card title="Set up your site" icon="gauge" href="/charge/dashboard">
