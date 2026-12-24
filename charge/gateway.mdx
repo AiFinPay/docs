@@ -1,184 +1,147 @@
 ---
-title: "Hosted Gateway — zero code"
-description: "Put a payment gate in front of your existing API in about five minutes, entirely from the dashboard. No SDK, no bridge to host, no code changes."
+title: "Hosted gateway: charge agents without a package"
+description: "Agents pay at an AiFinPay address that forwards paid requests to your site. You install nothing: you add one DNS record and one rule at Cloudflare or your server."
 ---
 
-The hosted Gateway is the fastest way to charge AI agents for an API you
-already run. AiFinPay proxies agent traffic to your upstream and handles the
-whole payment conversation — the `HTTP 402` challenge, the on-chain
-settlement check, metering and receipts. Your API stays exactly as it is.
+You do not have to install our package to charge AI agents. AiFinPay gives your
+site a second address, the **paid address**. Agents pay there, and each paid
+request is forwarded to your site.
 
 ```text
-AI agent ──(pays, AIFP-1)──▶ gateway.aifinpay.io/{your-slug}/... ──▶ your API
-                                        │
-                          policy check · metering · receipts
+Agent ──▶ gateway.aifinpay.io/your-site/page ──(paid)──▶ your-site.com/page
+Agent ──▶ your-site.com/page ──▶ your rule refuses it
+Reader ─▶ your-site.com/page ──▶ your page, as always
 ```
 
-<CardGroup cols={2}>
-  <Card title="Zero code" icon="wand-magic-sparkles">
-    Configure everything in the dashboard: a slug and your upstream URL.
-    No SDK in your stack, no process to host.
-  </Card>
-  <Card title="Non-custodial" icon="lock">
-    Every batch settles on-chain straight to a wallet you own. AiFinPay
-    never holds your funds — there is no withdraw step.
-  </Card>
-</CardGroup>
+The second line is the part you do on your side. Your own address stays public,
+so until you add a rule there, an agent can skip the paid address and read for
+free. The rule is [step 3](#close-free-access).
+
+Each payment goes from the agent's wallet straight to yours. AiFinPay never
+holds the money.
+
+## Is this the right way for you?
+
+| Your site | Use |
+|---|---|
+| WordPress or Drupal | The [WordPress plugin](/charge/wordpress) or the [Drupal module](/charge/drupal). Agents pay on your own address, so there is no rule to add. |
+| An API, or any site where you do not want to change code | **This page.** |
+| A site on Cloudflare where scrapers pretend to be browsers | The [Cloudflare Worker](/charge/unproven-pays#cloudflare). It charges everyone who has not proven they may read free. |
+| Your own Node or Python code | The [gate package](/integration). Agents pay on your own address. |
 
 ## What you need
 
-| Item | Why |
-|------|-----|
-| An email address | For your dashboard account: email and password, or a social sign-in such as Google. |
-| A `0x` EVM address you control | Where revenue settles. One address receives on all supported EVM networks. |
-| Your API's base URL | The upstream the gateway forwards paid requests to. Must be public HTTPS. |
-| Cloudflare or nginx in front of your API | **Required.** Without it an agent calls your API directly, gets the answer and pays nothing — the paywall is bypassed by not using it. |
-| Access to your domain's DNS | To verify your site's domain with a TXT record. Agents using the AiFinPay MCP pay only verified sites. |
+- An account at [dash.aifinpay.io](https://dash.aifinpay.io) and a site in it,
+  with your payout wallet (a `0x…` address you control).
+- Your site or API on a public `https://` address.
+- Access to your domain's DNS, for one TXT record.
+- Access to what stands in front of your site, for one rule: Cloudflare, Akamai,
+  Fastly, Amazon CloudFront, Vercel, Netlify or your own nginx.
 
 ## Set it up
 
+In the dashboard open your site and go to **Site settings**. **Set up a paid
+address** has four steps.
+
 <Steps>
-  <Step title="Sign in and create a service">
-    Go to [dash.aifinpay.io](https://dash.aifinpay.io), create an account and
-    confirm your email. Create a service: pick a name and paste your
-    payout wallet (`0x…`). That wallet is where every settlement lands —
-    AiFinPay never custodies it.
+  <Step title="What agents pay for">
+    Enter your site's address. Choose **Whole site** or **Sections**, then a
+    price per request. The paid address is suggested for you, for example
+    `https://gateway.aifinpay.io/acme-news`. It is permanent once saved, so
+    change it now if you want another name. Press **Review** and apply.
+
+    Enter the address people end up on. If `acme.dev` redirects to
+    `www.acme.dev`, use the one with `www`.
   </Step>
 
-  <Step title="Configure the Gateway">
-    Open **Site settings** and press **Add gateway**. Choose a slug
-    (lowercase, e.g. `acme-search`), enter your upstream base URL (e.g.
-    `https://api.acme.dev`) and leave **Paid address on** ticked: when it is off,
-    every agent is refused.
-    Press **Review changes**, then **Apply changes**.
+  <Step title="Prove the site is yours">
+    Add the TXT record the dashboard shows (`_aifp-verify.<your host>`) at your
+    DNS provider and press **Check now**. DNS can take a while; you can continue
+    with the next step meanwhile.
 
-    Your paid endpoint is:
-
-    ```text
-    https://gateway.aifinpay.io/acme-search/<any-path>
-    ```
-
-    Requests to it are challenged with `HTTP 402` until the agent pays;
-    paid requests are forwarded to `https://api.acme.dev/<any-path>`.
-
-    It starts forwarding once you verify the upstream's domain. Until then it
-    answers `403 gateway_unavailable`, not a 402. The **Domain verification**
-    card on **Site settings** shows the TXT record to add at your DNS provider
-    (`_aifp-verify.api.acme.dev`); the **Prove the site is yours** card on the account
-    **Dashboard** lists it too. Add it, then press **Check now**. Leave the
-    record in place: it is re-checked, and the gateway stops forwarding if it
-    disappears.
-
-    While the paid address refuses agents, step 4 of **Connect your site**
-    says why, one line per reason, with the fix on the same line: **Turn on**
-    for an address that is switched off, **Update the paid address** when the
-    site's payout network or wallets changed after the gateway was saved (the
-    gateway keeps the networks it was saved with, and agents are refused until
-    they match), and **Check again** for the DNS record. On a test site it
-    also says that only agents paying on test networks can pay it.
-
-    If your **Site URL** (under **Profile & keys**) is on the same host as the
-    upstream, one record verifies both.
+    Keep the record. It is checked again from time to time, and the paid address
+    stops forwarding if it disappears. Until the record is found, the paid
+    address answers `403 gateway_unavailable`.
   </Step>
 
-  <Step title="Lock your origin">
-    Right now agents could still call `api.acme.dev` directly and skip the
-    paywall — so nothing actually gets paid. Closing that hole takes one rule
-    at your edge: see [Lock your origin](#lock-your-origin) below for the
-    Cloudflare WAF and nginx rules. Do not skip this step; without it the
-    gateway is a suggestion rather than a paywall.
+  <Step title="Close free access">
+    Press **Create my rule**, choose where your site is hosted, and copy the
+    rule. Your secret is already inside it, and it is shown once. Add the rule
+    as described [below](#close-free-access), then press **Check now**.
   </Step>
 
-  <Step title="Verify your domain">
-    Agents that pay through the [AiFinPay MCP server](/pay/mcp) do not pay a
-    site until its domain is verified. Set **Site URL** under **Profile &
-    keys** to your own domain (e.g. `https://acme.dev`). Then, on the account
-    **Dashboard**, open the site's **Website domain** row in the **DNS
-    connection queue** and add the TXT record it shows
-    (`_aifp-verify.acme.dev`) at your DNS provider.
-
-    On the hosted gateway the agent calls `gateway.aifinpay.io`, so the MCP
-    checks only that your domain is verified, not which host it is.
-  </Step>
-
-  <Step title="Watch the money arrive">
-    That's the whole setup. From here the dashboard does the reporting:
-
-    - **Transactions** — every settled payment with its on-chain receipt.
-    - **Payout** — your wallet, and every batch that settled to it.
-    - **Traffic Heatmap / Overview** — which routes agents actually call.
-
-    A gated route with traffic but no payments yet shows as
-    *"Paywall on — no payments yet"* — that's agents receiving 402
-    challenges before the first one settles, not a misconfiguration.
+  <Step title="Paid address on">
+    If something still stops agents from paying, this step names it, with a
+    button that fixes it. When nothing is left, the step shows your paid address
+    to copy.
   </Step>
 </Steps>
 
-## Lock your origin
+Then give agents the address: see [Tell agents where to pay](#tell-agents-where-to-pay).
 
-Without this the gateway can be bypassed: an agent that calls
-`api.acme.dev` directly gets your data for free. This rule is what makes the
-paywall real.
+## Close free access
 
-The gateway adds an **origin secret** to every request it forwards:
+The gateway adds a secret to every request it forwards:
 
 ```text
 AIFP-Proxy-Auth: <your-origin-secret>
 ```
 
-You do not copy the secret by hand. **Connect your site → Close free access →
-Create my rule** (or **Create my rule** / **Create a new rule** on the **Origin
-Lock** card) makes the secret and shows the finished rule with it inside, once.
-Copy that rule. Making a new rule replaces the old secret, so an older rule
-refuses the gateway until you paste the new one.
+Your rule lets in requests that carry it and refuses agents that do not. **Which
+requests the rule looks at depends on who reads the address**, and choosing
+wrong is the one mistake here that can take a site offline.
 
-In the rules below `<your-origin-secret>` stands for that secret. A rule saved
-with those words in it refuses every paid request; **Check now** tells you when
-that is what it found.
-
-What you do with that header depends on what is behind the origin, and getting
-this wrong is the one mistake here that takes a site offline.
-
-### If the origin is an API
-
-<Note>
-Already have your own API keys or sessions for developers and paying
-customers? Keep them — the lock composes: allow requests that carry **your**
-auth, allow requests that carry `AIFP-Proxy-Auth`, refuse the rest. Your
-existing users never touch the gateway; it is an additional door for agents
-you have never issued a key to. The blanket rule below is for an origin with
-no auth of its own.
-</Note>
-
-Nothing but agents calls it, so reject everything without the header.
-
-**Cloudflare** — WAF custom rule, zero code:
-
-```text
-(http.host eq "api.acme.dev" and not
-  any(http.request.headers["aifp-proxy-auth"][*] eq "<your-origin-secret>"))
-→ Block
-```
-
-**nginx**:
-
-```nginx
-if ($http_aifp_proxy_auth != "<your-origin-secret>") { return 403; }
-```
-
-### If the origin serves pages to people
+| Who opens this address | Rule | What it stops |
+|---|---|---|
+| People and search engines too | **Site rule** | Known AI crawlers without the secret |
+| Only programs, for example `api.acme.dev` | **API rule** | Every request without the secret |
 
 <Warning>
-**Do not use the rule above on a site with human readers.** Browsers reach your
-site directly, not through the gateway, so they do not carry the header — and
-neither does Googlebot. "Block everything without the secret" means every
-reader gets a 403 and the site drops out of search.
-
-Invert it: allow everyone by default, and block only AI crawlers that arrive
-without the secret.
+  Never put the API rule on an address that people open. Browsers and Googlebot
+  do not carry the secret, so every reader would get an error and the site would
+  drop out of search.
 </Warning>
 
-**Cloudflare**:
+The site rule is the one the four steps show. The API rule is under **Site
+settings → Close free access**, below the site rule, once the paid address
+exists.
+
+### Cloudflare, step by step
+
+This works on every Cloudflare plan, Free included.
+
+<Steps>
+  <Step title="Open the rules">
+    In Cloudflare choose your domain, then **Security → Security rules**. In the
+    older layout it is **Security → WAF → Custom rules**.
+  </Step>
+  <Step title="Create the rule">
+    Choose **Create rule → Custom rules** and give it a name, for example
+    `AiFinPay: agents pay`.
+  </Step>
+  <Step title="Paste it">
+    Choose **Edit expression** and paste the rule you copied from the dashboard.
+  </Step>
+  <Step title="Block and deploy">
+    Set the action to **Block** and press **Deploy**.
+  </Step>
+  <Step title="Let paid crawlers through">
+    The gateway keeps the agent's own name on the request, so Cloudflare's own
+    AI blocking would refuse a crawler that has paid. Turn it off, because your
+    rule already stops the ones that have not:
+
+    - **Security → Settings**, filter by **Bot traffic**, then **AI Crawler and
+      Agent access policies**: set **Search**, **Agent** and **Training** to
+      **Allow**.
+    - **AI Crawl Control**: set each crawler to **Allow**.
+  </Step>
+  <Step title="Check">
+    Go back to the dashboard and press **Check now**.
+  </Step>
+</Steps>
+
+The site rule looks like this. The dashboard's version has your real secret and
+every crawler name it knows:
 
 ```text
 (cf.verified_bot_category eq "AI Crawler"
@@ -187,112 +150,145 @@ without the secret.
  or lower(http.user_agent) contains "perplexitybot"
  or lower(http.user_agent) contains "aifinpay-lockprobe")
 and not any(http.request.headers["aifp-proxy-auth"][*] eq "<your-origin-secret>")
-→ Block
 ```
 
-The dashboard's rule lists every crawler name it knows; the last name is the
-user agent of AiFinPay's own check, so the check is stopped like a crawler.
+The last name is our own check, so the check is stopped like a crawler.
 
-An AI crawler that pays through the gateway arrives *with* the header and is let
-through; one that does not, is not. Human readers and search indexing are
-untouched.
+The API rule covers one host and has no list of names:
 
-The limit worth knowing before you rely on it: this rule only catches crawlers
-Cloudflare classifies as AI, plus the user agents you list. A crawler that is
-neither reads your site for free, and the list needs revisiting as new ones
-appear. Blocking is only deterministic on a host with no human traffic — which
-is the argument for serving paid routes from an `api.` subdomain when the
-content allows it, and using the blanket rule there.
+```text
+(http.host eq "api.acme.dev"
+ and not any(http.request.headers["aifp-proxy-auth"][*] eq "<your-origin-secret>"))
+```
 
-Keep any genuinely private paths — `/api/*`, `/login`, admin panels — closed by
-their own rules as before. This rule is about crawlers, not authentication.
+If your API already has its own keys, keep them. Let in requests with your key,
+let in requests with the secret, and refuse the rest.
 
-### If Cloudflare blocks AI crawlers itself
+**Bot Fight Mode** cannot be skipped by a rule. If it stops the gateway, add an
+IP Access rule that allows the gateway's addresses. The dashboard lists them
+when the check finds this.
 
-The gateway forwards the agent's own `User-Agent`. If your zone's own settings
-refuse AI crawlers by name, a crawler that has paid is refused at your edge
-although it carries the secret. Two Cloudflare settings do this:
+### nginx and other platforms
 
-- **Security → Settings**, filter by **Bot traffic**, **AI Crawler and Agent
-  access policies**. Set **Search**, **Agent** and **Training** to **Allow**.
-- **AI Crawl Control**. Set each crawler to **Allow**; a blocked crawler there
-  is one more WAF custom rule on your zone.
+Choose your platform in the same step. The dashboard writes the finished rule
+and says where to put it. The nginx rule for an API, for example:
 
-You lose nothing by allowing them: the rule above already refuses every one of
-those crawlers that has not paid.
+```nginx
+if ($http_aifp_proxy_auth != "<your-origin-secret>") {
+  return 402 '{"error":"payment_required","pay_via":"https://gateway.aifinpay.io/acme-api/"}';
+}
+```
 
-**Bot Fight Mode** is different. It cannot be skipped by a rule, so if it stops
-the gateway, add an IP Access rule that allows the gateway's addresses. The
-**Origin Lock** card lists them.
+The rules for Akamai, Fastly, CloudFront, Vercel and Netlify follow each
+provider's documentation and have not been run on a live account yet. **Check
+now** tells you whether yours works.
 
-### Check the lock
+A new rule comes with a new secret. When you press **Create a new rule**, the
+old one stops letting paid requests in until you paste the new one.
 
-Press **Check now** (**Verify lock** on the **Origin Lock** card). AiFinPay
-requests your site's address without the secret, then with it, and says what it
-saw:
+## Check it yourself
 
-| The dashboard says | What it saw | What to do |
-|---|---|---|
-| An AI agent without the secret still gets your pages | The request without the secret was not refused | Add the rule, or check that it is deployed and set to Block |
-| The rule also stops the paid address | Both requests were refused | The rule holds another secret, or Bot Fight Mode stops the gateway |
-| The rule in your site's settings still contains `<your-origin-secret>` | Both were refused, and the placeholder itself was let through | Press **Create my rule** and paste it over the old one |
-| Your site still refuses GPTBot after they pay | The lock works, but a request with the secret and a crawler's user agent was refused | Allow AI crawlers in Cloudflare's own settings, above |
-| Your site redirects to another address | A redirect instead of a page | Save the address people end up on, for example with `www` |
-| Your site answered with a server error | A `5xx` answer | Check that the site is up |
-| Your site did not answer the check | No answer in time | Try again in a minute |
+**Check now** requests your home page twice, without the secret and with it. You
+can see the same from a terminal.
 
-The check asks only for the address you saved, so that address has to return a
-page (`2xx`) to a request that carries the secret.
+Your own address, as an AI crawler. It should be refused:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -A "GPTBot/1.4" https://acme.dev/
+# 403 from Cloudflare, 402 from the nginx rule
+```
+
+The paid address. It should ask for payment:
+
+```bash
+curl -s https://gateway.aifinpay.io/acme-news/
+# {"error":"AIFP-402", … "how_to_pay":[ … ]}
+```
+
+Then open your site in a browser. It should look as it always did.
+
+If the first command prints `200`, agents still read for free, whatever the paid
+address says.
+
+### What the dashboard says when a check fails
+
+| It says | What to do |
+|---|---|
+| An AI agent without the secret still gets your pages | Add the rule, or check that it is deployed and set to Block |
+| The rule also stops the paid address | The rule holds another secret, or Bot Fight Mode stops the gateway |
+| The rule still contains `<your-origin-secret>` | Press **Create my rule** and paste it over the old one |
+| Your site still refuses some AI crawlers after they pay | Allow AI crawlers in Cloudflare's own settings, as above |
+| Your site redirects to another address | Use the address people end up on, for example with `www` |
+| Your site answered with a server error, or did not answer | Check that the site is up, then try again |
+
+The check needs your home page to open (`2xx`) for a request that carries the
+secret.
+
+## Tell agents where to pay
+
+A refused agent has to learn the paid address somewhere. The nginx, Fastly,
+CloudFront and Netlify rules name it in the refusal. **Cloudflare's Block, Vercel
+and Akamai do not**: the agent gets a plain `403`.
+
+- Publish the text from **Profile & keys → Agent instructions** on your site as
+  `/llms.txt`, and leave that file open to crawlers. If your Cloudflare rule does
+  not have this line yet, add it to the end:
+
+  ```text
+  and not http.request.uri.path in {"/llms.txt" "/robots.txt"}
+  ```
+
+  `curl -A "GPTBot/1.4" https://acme.dev/llms.txt` should then print the file.
+- Name the paid address in your API documentation, where people who build agents
+  look first.
+- On Cloudflare Pro and above the refusal can carry it. In the rule choose
+  **Custom JSON**, response code `402`, and this body:
+
+  ```json
+  {"error":"payment_required","pay_via":"https://gateway.aifinpay.io/acme-news/"}
+  ```
+
+Agents pay with the [AiFinPay MCP server](/pay/mcp), the [Node](/pay/node) or
+[Python](/pay/python) package, or [their own wallet](/pay/manual-flow).
+
+## What it does not stop
+
+- **An AI that does not say who it is.** The site rule knows crawlers by name
+  and by Cloudflare's own list. A scraper that calls itself a browser reads for
+  free. If that matters to you, use the
+  [Cloudflare Worker](/charge/unproven-pays#cloudflare), or serve the paid
+  content from an address of its own, such as `api.acme.dev`, with the API rule.
+- **Someone who reaches your server around Cloudflare.** If your server answers
+  on its own IP address, let in only Cloudflare there.
+- **Your private pages.** Logins and admin pages keep the protection they have.
+  This rule is about crawlers.
 
 ## What your server receives
 
-The gateway is a straight proxy, with three deliberate exceptions.
-
-**Methods & body.** Every HTTP method is forwarded — GET, POST, PUT, PATCH,
-DELETE. Request bodies are forwarded for everything except GET/HEAD.
-(Currently JSON bodies; raw binary uploads are not proxied yet — put file
-endpoints behind the middleware path if you need them today.)
-
-**Headers in.** The agent's headers pass through unchanged, minus standard
-hop-by-hop headers and AiFinPay's own control headers. Two are **added**, and
-neither can be forged from outside — any inbound copy is stripped before the
-real value is injected:
+Any method, with the body exactly as the agent sent it, whatever its type. The
+agent's own headers come too. Two are added, and a copy sent by the agent is
+removed first:
 
 ```text
-AIFP-Proxy-Auth: <your origin secret>   # proof the call came through the paid door
-AIFP-Agent-Id:   <agent key|anonymous>  # who paid — attribution for your logs
+AIFP-Proxy-Auth: <your-origin-secret>   # the request came through the paid address
+AIFP-Agent-Id:   <wallet or anonymous>  # who paid
 ```
 
-**Headers out.** Your response returns to the agent with quota bookkeeping
-added (`AIFP-Quota-Remaining`) plus a signed per-action billing receipt. You
-may optionally answer with an `AIFP-Billing` header (JSON: `action`,
-`category`, `execution_time_ms`) — it is folded into that billing receipt so
-the agent's statement names *your* action names, not just paths.
+| Limit | Value |
+|---|---|
+| Request body | 5 MB |
+| Response | 25 MB |
+| Time to answer | 30 seconds |
+| Streaming (SSE) and WebSocket | Not supported: the answer is sent whole |
+| Redirects | Followed only within your own site |
 
-**Failure.** Upstream timeout is 30 s; an unreachable upstream answers the
-agent `502`. Today the quota unit for that attempt is still consumed —
-metering happens before the proxy call, and refund-on-failure is on the
-roadmap rather than in the code. Keep your upstream healthy; a flapping
-origin spends your agents' batches on 502s.
+**If your site fails, the agent is not charged.** A `5xx` answer, a timeout or no
+connection returns the request to the agent's balance, and the answer says
+`AIFP-Units-Charged: 0`. A `404` from your site counts as an answer.
 
-## How agents pay you
+## See the money
 
-Agents using the AiFinPay SDK ([Node](/pay/node), [Python](/pay/python)) or
-the [MCP server](/pay/mcp) handle the whole flow automatically — one
-`agent.pay(url)` call resolves the 402, pays on-chain from the agent's own
-wallet and retries. The MCP server pays only once your domain is verified
-(see [Set it up](#set-it-up)). To be discovered by agents you don't already know, list
-your service on the **Marketplace** (dashboard → Marketplace → publish; a
-short review keeps spam out of the public catalog).
+**Transactions** lists every payment, **Payout** shows the wallet it went to,
+**Agent traffic** shows which AI companies came, and **Overview** has the totals.
 
-## Gateway vs. self-hosted verification
-
-| | Hosted Gateway (this page) | [Self-hosted middleware](/integration) |
-|---|---|---|
-| Code changes | None | ~5 lines of [`@aifinpay/gate`](https://www.npmjs.com/package/@aifinpay/gate) |
-| Traffic path | Through `gateway.aifinpay.io` | Direct to your domain |
-| Receipt verification | Done by the gateway | Local, via JWKS — no network call |
-| Domain to verify | Your Site URL, any host you own | Your Site URL; paid URLs must be on that host |
-| Best for | Getting live in minutes | Full control, no proxy in the path |
-
-Both settle the same way: on-chain, straight to your wallet.
+A test site takes payments only on test networks. No real money arrives there.
