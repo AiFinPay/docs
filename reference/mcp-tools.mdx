@@ -1,9 +1,9 @@
 ---
 title: "MCP tools reference"
-description: "The registered tools in @aifinpay/mcp 2.22.0."
+description: "The registered tools in @aifinpay/mcp 2.24.0."
 ---
 
-For **@aifinpay/mcp 2.22.0**. Use the server's `tools/list` for exact input
+For **@aifinpay/mcp 2.24.0**. Use the server's `tools/list` for exact input
 schemas in your installed version.
 
 | Tool | Purpose |
@@ -39,8 +39,7 @@ wallet selection; it does not transfer funds. The passport tools other than
 locally, never return the holder key, and move no funds. A passport token
 authorizes no payment.
 
-The server also exposes the Markdown resource `aifinpay://skill`. Read it for
-wallet selection and the current workflow. At connect it sends the client short
+At connect the server sends the client short
 instructions: prices and funding amounts come from AiFinPay
 (`payment_setup_status` → `funding`, and the `402` of the exact URL), never
 from the merchant's website or a web search; if the endpoint URL is unknown,
