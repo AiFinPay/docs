@@ -1,0 +1,116 @@
+---
+title: "Take payments from any x402 client"
+description: "Let agents that speak standard x402 pay your Node gate or WordPress site directly, without an AiFinPay SDK. Paid per call, straight to your wallet, with no AiFinPay fee."
+---
+
+By default only an agent with an AiFinPay client can pay your gate. Many agents
+pay with a standard x402 client instead. With this turned on, your gate answers
+them in their own protocol, next to the AiFinPay one.
+
+It is in the Node gate, `@aifinpay/gate` 0.18.0 or later, and in the WordPress
+plugin 0.8.0 or later. The Python gate, the hosted gateway and the Drupal module
+do not have it.
+
+You choose the facilitator: the service that checks a signed payment and puts
+it on the chain.
+
+## Node gate
+
+```ts
+import { aifpGate } from "@aifinpay/gate";
+
+app.get(
+  "/api/search",
+  aifpGate({
+    merchantId: process.env.AIFP_MERCHANT_ID,
+    resource: "/api/search",
+    tier: "complex",
+    standardX402: {
+      payTo: process.env.X402_PAY_TO, // your own wallet
+      asset: {
+        network: "eip155:<chainId>", // CAIP-2
+        asset: "0x<token contract>", // a 6-decimal USD stablecoin with EIP-3009
+        name: "<token EIP-712 name>",
+        version: "<token EIP-712 version>",
+      },
+      facilitatorUrl: "https://<your x402 facilitator>",
+      origin: "https://your-site.example",
+    },
+  }),
+  handler
+);
+```
+
+If the facilitator needs a key, pass `facilitatorHeaders`, a function that
+returns the headers to send with each call.
+
+## WordPress
+
+Open **Settings → AiFinPay**, fill in **Standard x402 buyers**, tick its box and
+save:
+
+| Field | What to enter |
+|---|---|
+| **Your wallet address** | Where the money goes, `0x…`. |
+| **Network** | The chain as `eip155:<chainId>`. |
+| **Token address, 6 decimals** | A US-dollar stablecoin with 6 decimals that supports EIP-3009. |
+| **Token name**, **Token version** | The token's EIP-712 name and version. |
+| **Facilitator address** | Starts with `https://`. |
+
+It works in **Enforce**, on pages and feeds. If a field is missing or not valid,
+the box stays off and the plugin says so. The **Status** table names the network
+you are paid on.
+
+The WordPress REST API, posts behind a password and `HEAD` requests keep to
+AiFinPay receipts: WordPress can answer those without the content, and a
+settled payment cannot be taken back.
+
+If the facilitator needs a key, add its header with the
+`aifinpay_x402_facilitator_headers` filter:
+
+```php
+add_filter( 'aifinpay_x402_facilitator_headers', function ( array $headers ): array {
+    $headers['Authorization'] = 'Bearer ' . MY_FACILITATOR_KEY; // defined in wp-config.php
+    return $headers;
+} );
+```
+
+## What a buyer sees
+
+- Your 402 gains a `PAYMENT-REQUIRED` header: one call of this page or
+  endpoint, at the same per-call price the AiFinPay part of the 402 states.
+- The buyer's client signs the payment and repeats the request with
+  `PAYMENT-SIGNATURE`.
+- Your gate sends it to the facilitator, and serves the request once the
+  payment is settled, with `PAYMENT-RESPONSE`.
+
+Agents with an AiFinPay client are not affected. They keep buying batches and
+paying with receipts, and a receipt on a request always wins.
+
+## Where the money goes
+
+Straight from the buyer to the wallet in `payTo`. AiFinPay is not in that flow
+and takes no fee on it. It also means AiFinPay cannot show these payments as
+income in your dashboard: they are counted as served requests, and the money
+itself you see in your wallet.
+
+## What to know before you turn it on
+
+- **Every call is its own payment.** There are no batches and no receipts on
+  this path.
+- **The buyer pays before the page is made.** If your handler then fails, or
+  the facilitator settles but its answer is lost, the buyer has paid and got
+  nothing. The gate sends no money back. Refunds and disputes are between you
+  and the buyer.
+- **The token must have 6 decimals.** The price is sent in millionths of a
+  dollar, so a token with 18 decimals would sell your pages for almost nothing.
+- **One payment opens one call.** The gate remembers each settled payment for
+  30 days. WordPress keeps that in its database. On the Node gate use a shared
+  store, such as Redis, when you run more than one process.
+- **You trust the facilitator.** The gate serves when it reports the payment
+  settled.
+- **Your rules still apply.** Shadow mode settles nothing. On the Node gate
+  blocked operators stay blocked, and your `allow` hook is asked before anything
+  is settled.
+- **Test sites are not special here.** The gate takes whatever token you
+  configure, so point a test site at a test network yourself.

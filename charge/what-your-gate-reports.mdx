@@ -52,7 +52,10 @@ counted send nothing. A summary holds counts only:
 - **For bots and agents, the network** (`networks`): the number of the network
   the request came from, such as `AS15169`.
 
-Readers are counted by kind, by what the gate did and by country only.
+Readers are counted by kind, by what the gate did and by country only. From
+Worker 0.3.0, a browser that [says it is automation](/charge/unproven-pays#cloudflare)
+is counted as an AI agent's browser (`ai_agent_browser`), not a reader. Who
+runs it is named only when Cloudflare verified the request.
 Images, scripts and other files served free are not counted. The Worker also
 does not count its own reader check.
 
@@ -158,7 +161,7 @@ gate. The Worker sends them when it has your site's secret.
 |---|---|---|
 | Node, `@aifinpay/gate` | 0.14.0 and later | 0.14.1 and later |
 | Python, `aifinpay-gate` | 0.11.0 and later | 0.11.1 and later |
-| Cloudflare Worker, `@aifinpay/gate-cloudflare` | 0.2.0 | — |
+| Cloudflare Worker, `@aifinpay/gate-cloudflare` | 0.2.0 and later | — |
 | [WordPress plugin](/charge/wordpress) | 0.7.0 and later | 0.7.0 and later |
 | [Drupal module](/charge/drupal) | 1.4.0 and later | 1.4.0 and later |
 
