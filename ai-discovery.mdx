@@ -62,7 +62,7 @@ assuming that wallet creation enables automatic payment.
 | Information | Source | Who updates it? |
 |---|---|---|
 | General payer and merchant instructions | Public `AiFinPay/skill` repository and npm package | AiFinPay; installed copies need a client update |
-| Bundled MCP instructions | `aifinpay://skill` resource | AiFinPay MCP release; reconnect after upgrading |
+| MCP instructions | Short text the MCP server sends when a client connects | AiFinPay MCP release; reconnect after upgrading |
 | Self-hosted paid route catalog | Partner's app configuration, rendered by `buildDiscoveryDocument` / `aifpDiscovery` | Partner updates config and redeploys |
 | `/llms.txt`, API parameters and website links | Partner's site | Partner |
 | Hosted gateway resource configuration | Merchant account/control plane | Merchant through the dashboard or API |
