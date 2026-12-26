@@ -133,7 +133,9 @@ Two secret-authed feeds plus a webhook. (The dashboard exposes the same data und
 | `GET` | `/v1/merchants/:id/stats` | `AIFP-Merchant-Secret` | Revenue 7/30d, batch count, top resource/agents. |
 | `PUT` | `/v1/merchants/:id/webhook` | `AIFP-Merchant-Secret` | Set/replace the `receipt.settled` webhook (body `{ "url": … }`; `null` clears it). |
 
-Webhook deliveries are signed `x-aifinpay-signature: t=<ts>,v1=<hmac-sha256>`.
+Webhook deliveries are signed `x-aifinpay-signature: t=<ts>,v1=<hmac-sha256>`. A failed delivery is
+retried for about six minutes (6 attempts), and the same event can arrive more than once:
+deduplicate on `x-aifinpay-event-id`.
 
 ## Hosted Gateway (no verification code)
 
