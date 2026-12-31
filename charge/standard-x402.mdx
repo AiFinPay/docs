@@ -25,6 +25,7 @@ app.get(
     merchantId: process.env.AIFP_MERCHANT_ID,
     resource: "/api/search",
     tier: "complex",
+    store, // your shared store, see Integration paths
     standardX402: {
       payTo: process.env.X402_PAY_TO, // your own wallet
       asset: {

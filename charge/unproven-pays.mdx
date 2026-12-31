@@ -230,7 +230,7 @@ when it succeeds.
 
     const readerProof = createReaderProof({ key: process.env.AIFP_READER_KEY! }); // 32+ bytes
     app.set("trust proxy", "loopback"); // so req.ip is the client, not your proxy
-    app.use("/articles", aifpGate({ merchantId, registry, shouldCharge: unprovenPays({ readerProof }) }));
+    app.use("/articles", aifpGate({ merchantId, registry, store, shouldCharge: unprovenPays({ readerProof }) }));
 
     // After your own browser check passes:
     res.setHeader("Set-Cookie", readerProof.setCookie(readerProof.issue(req.get("user-agent"))));

@@ -13,12 +13,14 @@ provider side of AIFP-1 is a plain HTTP
 API plus **inline receipt verification** — you verify the Ed25519 receipt JWT against
 [`/.well-known/jwks.json`](#verify) with a standard JWT library (`jose` in Node,
 `pyjwt` in Python), or you front your API with the [hosted Gateway](/charge/gateway)
-and write no verification code at all. The only shipped SDK, `@aifinpay/agent`, is for
-the *paying* (agent) side.
+and write no verification code at all. The agent packages, such as `@aifinpay/agent`,
+are for the *paying* side.
 </Note>
 
-Base URL: `https://api.aifinpay.io`. All bodies are JSON. Settlement is on **Polygon**
-today (POL / USDC / USDT); your payout wallet is a Polygon `0x…` address.
+Base URL: `https://api.aifinpay.io`. All bodies are JSON. Your payout wallet is a `0x…`
+address that receives on every EVM network your site accepts. The networks served right
+now are in the live
+[payment capabilities](https://aifinpay.io/api/payment-capabilities) list.
 
 ## How the pieces fit
 
@@ -144,7 +146,5 @@ gateway config endpoints (`/api/me/merchants/:id/gateway`, `…/rotate-origin-se
 
 ## Not live yet
 
-- **Settlement is Polygon-only.** Solana and other chains are not on the merchant path.
-- **No merchant SDK** is planned — verification stays a few lines on a standard JWT library.
-- Production settlement remains disabled until the exact v1.3 deployment,
-  runtime hash/profile and paid E2E evidence are verified.
+- **Solana, Aptos and NEAR** mainnet payments are not served. Read the live list above
+  before you promise a network to anyone.

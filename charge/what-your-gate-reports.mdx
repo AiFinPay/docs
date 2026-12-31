@@ -120,7 +120,7 @@ administrators can read the same for any site.
     Set `traffic: false` on the gate:
 
     ```ts
-    aifpGate({ merchantId, registry, onEvent: reporter.onEvent, traffic: false });
+    aifpGate({ merchantId, registry, store, onEvent: reporter.onEvent, traffic: false });
     ```
   </Tab>
   <Tab title="Python">

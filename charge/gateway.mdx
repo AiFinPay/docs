@@ -29,6 +29,11 @@ holds the money.
 | A site on Cloudflare where scrapers pretend to be browsers | The [Cloudflare Worker](/charge/unproven-pays#cloudflare). It charges everyone who has not proven they may read free. |
 | Your own Node or Python code | The [gate package](/integration). Agents pay on your own address. |
 
+The paid address has no watch-only mode: once it is on, every agent request to it
+is charged. To see which AI agents visit before you charge anything, start with the
+WordPress plugin, the Drupal module, the Cloudflare Worker or the gate package:
+each of them has a **Shadow** mode that only counts.
+
 ## What you need
 
 - An account at [dash.aifinpay.io](https://dash.aifinpay.io) and a site in it,

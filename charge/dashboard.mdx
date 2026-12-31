@@ -74,16 +74,18 @@ server.
     back to AiFinPay on the hot path.
 
     ```bash
-    npm install @aifinpay/gate
+    npm install @aifinpay/gate ioredis
     ```
 
     ```ts
+    import Redis from "ioredis";
     import {
-      AifpMerchant, ResourceRegistry, aifpGate, createGateReporter,
+      AifpMerchant, ResourceRegistry, aifpGate, createGateReporter, redisStore,
     } from "@aifinpay/gate";
 
-    // env: AIFP_MERCHANT_ID=mrch_…  AIFP_MERCHANT_SECRET=msec_…
+    // env: AIFP_MERCHANT_ID=mrch_…  AIFP_MERCHANT_SECRET=msec_…  REDIS_URL=redis://…
     const merchant = new AifpMerchant();
+    const store = redisStore(new Redis(process.env.REDIS_URL!));
     const registry = new ResourceRegistry({ merchant });
     await registry.start();
     const reporter = createGateReporter({
@@ -94,9 +96,14 @@ server.
     app.use("/api", aifpGate({
       merchantId: merchant.merchantId,
       registry,
+      store,
       onEvent: reporter.onEvent,
     }));
     ```
+
+    `store` counts how much of each paid batch is left, and a charging gate
+    needs it even with one process: with the default in-memory store an agent
+    pays and then gets `503` instead of the page.
 
     The reporter sends each `402` the gate answered and each agent request
     it let through, with the AI company that made it, to the dashboard's
