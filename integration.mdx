@@ -37,7 +37,7 @@ Charging AI agents for your API takes three steps, and one decision.
 | Code on your side | ~5 lines of [`@aifinpay/gate`](https://www.npmjs.com/package/@aifinpay/gate) | none |
 | Agent traffic | hits **your** domain directly | flows through `gateway.aifinpay.io/{slug}` |
 | Routes & prices live in | code **or** the panel (pick one owner) | the panel |
-| Bypass protection | not needed — the gate *is* your API | one WAF rule on the `AIFP-Proxy-Auth` header |
+| What you add on your side | the package | one DNS record and [one rule](/charge/gateway#close-free-access) that refuses agents who skip the paid address |
 | Runtime dependency on AiFinPay | none — receipts verify locally against our JWKS | the proxy path |
 | Best for | teams with a developer | no-code / getting live in minutes |
 
@@ -58,9 +58,10 @@ this stateful metering step.
 </Warning>
 
 <Note>
-There is no sandbox yet: the first payment is real money on Polygon mainnet.
-The minimum batch is $0.02 plus gas, so trying the full flow costs cents — but say so
-to your finance person before they see an on-chain transaction.
+Want to try it first? When you create a site, open **Advanced** and choose
+**Test site**. Agents then pay it only on test networks, with no real money. A
+test site cannot go live later: create a separate site for that. On a live site
+the smallest payment is $0.02 plus network gas.
 </Note>
 
 ## Path A — middleware in your code
@@ -256,8 +257,8 @@ Keep the complete quote response. When it includes `payment_authorization`, the
 client must sign its `message_fields` with the paying wallet and send the result
 with `/v1/pay`; a hand-written client follows
 [these steps](/pay/manual-flow#pay-with-your-own-wallet). Agents on the AiFinPay SDK ([Node](/pay/node), [Python](/pay/python),
-[MCP](/pay/mcp)) resolve that whole conversation from one `agent.pay(url)`
-call.
+[MCP](/pay/mcp)) do all of this in one call:
+`fetchPaid`, `fetch_paid` or `payable_fetch`.
 
 ## Path B — hosted gateway, zero code
 
