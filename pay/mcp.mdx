@@ -39,7 +39,8 @@ step, and only from a persistent wallet.
    under **Controls** (see below), and `payment_setup_status` shows them.
 4. **Pay.** `payable_fetch` the URL. It reads the `402`, buys the batch,
    retries with the receipt and returns the content; later requests reuse the
-   batch.
+   batch. To pay once for several calls, add
+   [`requests`](/reference/mcp-tools#buy-several-requests-at-once).
 
 ## Initialize a persistent wallet
 

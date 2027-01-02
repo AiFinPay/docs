@@ -1,9 +1,9 @@
 ---
 title: "MCP tools reference"
-description: "The registered tools in @aifinpay/mcp 2.24.0."
+description: "The registered tools in @aifinpay/mcp 2.25.0."
 ---
 
-For **@aifinpay/mcp 2.24.0**. Use the server's `tools/list` for exact input
+For **@aifinpay/mcp 2.25.0**. Use the server's `tools/list` for exact input
 schemas in your installed version.
 
 | Tool | Purpose |
@@ -44,6 +44,22 @@ instructions: prices and funding amounts come from AiFinPay
 (`payment_setup_status` → `funding`, and the `402` of the exact URL), never
 from the merchant's website or a web search; if the endpoint URL is unknown,
 ask the user for it.
+
+## Buy several requests at once
+
+`payable_fetch` takes an optional `requests`: how many requests of this page to
+prepay when it has to buy a new batch. Every purchase is its own transaction
+with its own gas, so set it when you plan several calls.
+
+```json
+{ "url": "https://site.example/articles/a", "requests": 20 }
+```
+
+- Without it, the agent buys the site's own minimum. A smaller number is raised
+  to that minimum.
+- The owner's per-payment and daily limits apply to the whole batch. A batch
+  above them is refused before anything is paid.
+- It is ignored while a receipt still covers the page.
 
 ## Tools not registered
 
