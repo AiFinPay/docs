@@ -51,9 +51,10 @@ never holds funds.
 <Warning>
 A Node gate that charges needs a shared store, **even on one server with one
 process**: Redis through `redisStore`, or Postgres through
-`postgresReceiptJournal`. With the default in-memory store an agent pays and
-then gets `503` (`AIFP-503-METER`) instead of the page. Every example below
-passes `store`. Keep the default `onStoreError: "closed"`, so that a store
+`postgresReceiptJournal`. With the default in-memory store the gate refuses to
+start (`GateStoreError`); before 0.20.0 it started, and an agent that had paid
+got `503` instead of the page. Add the store first, then update the package.
+Every example below passes `store`. Keep the default `onStoreError: "closed"`, so that a store
 outage answers `503` instead of letting uncounted requests through.
 </Warning>
 
